@@ -1,0 +1,1150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Price Pulse — pricing advisor for GreenLeaf Organics</title>
+<style>
+:root{
+  --ink:#14201a; --muted:#5f6b63; --line:#e1e7df; --bg:#f4f7f2; --card:#ffffff;
+  --green:#16643f; --green-soft:#e6f2e9; --amber:#a25c0c; --amber-soft:#fdf0df;
+  --red:#b3261e; --red-soft:#fbe9e7; --blue:#1f4f7a; --blue-soft:#e7eff7;
+  --shadow:0 1px 2px rgba(20,32,26,.06),0 8px 24px rgba(20,32,26,.05);
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{
+  font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  color:var(--ink); background:var(--bg); -webkit-font-smoothing:antialiased;
+}
+h1,h2,h3,h4{margin:0; line-height:1.25; font-weight:650}
+p{margin:0 0 8px}
+button{font:inherit; cursor:pointer}
+.wrap{max-width:1300px; margin:0 auto; padding:22px 20px 60px}
+.mono{font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)}
+.small{font-size:12.5px}
+.tiny{font-size:11.5px}
+
+/* header */
+header.top{display:flex; flex-wrap:wrap; gap:14px; align-items:flex-end; justify-content:space-between; margin-bottom:16px}
+.brand{display:flex; gap:12px; align-items:center}
+.logo{width:42px;height:42px;border-radius:12px;background:linear-gradient(140deg,#1d7b4d,#0f4f31);
+  display:grid;place-items:center;color:#fff;font-weight:800;font-size:18px;letter-spacing:-.5px; box-shadow:var(--shadow)}
+.brand h1{font-size:22px; letter-spacing:-.3px}
+.brand .sub{font-size:13px; color:var(--muted); margin-top:1px}
+.top-right{display:flex; gap:8px; flex-wrap:wrap; align-items:center}
+
+.chip{display:inline-flex; align-items:center; gap:6px; padding:3px 9px; border-radius:999px;
+  font-size:11.5px; font-weight:600; letter-spacing:.01em; border:1px solid transparent; white-space:nowrap}
+.chip.demo{background:var(--blue-soft); color:var(--blue); border-color:#cfe0ef}
+.chip.old{background:var(--red-soft); color:var(--red); border-color:#f3cdc9}
+.chip.sim{background:#efe9fb; color:#5b3ea8; border-color:#ddd3f5}
+.chip.hold{background:#eef1ee; color:#42504a; border-color:#dde3dc}
+.chip.raise{background:var(--green-soft); color:var(--green); border-color:#c6e2ce}
+.chip.lower{background:var(--amber-soft); color:var(--amber); border-color:#f3dcc0}
+.chip.review{background:var(--blue-soft); color:var(--blue); border-color:#cfe0ef}
+
+/* metrics */
+.metrics{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin-bottom:14px}
+.metric{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:12px 14px; box-shadow:var(--shadow)}
+.metric .k{font-size:11.5px; text-transform:uppercase; letter-spacing:.07em; color:var(--muted); font-weight:650}
+.metric .v{font-size:23px; font-weight:700; letter-spacing:-.4px; margin-top:3px}
+.metric .n{font-size:12px; color:var(--muted); margin-top:2px}
+.metric.ok .v{color:var(--green)}
+
+/* controls */
+.panel{background:var(--card); border:1px solid var(--line); border-radius:14px; box-shadow:var(--shadow)}
+.controls{display:flex; flex-wrap:wrap; gap:16px; align-items:center; padding:12px 14px; margin-bottom:14px}
+.ctl{display:flex; align-items:center; gap:9px; flex-wrap:wrap}
+.ctl label{font-size:12.5px; font-weight:600; color:var(--muted)}
+input[type=range]{accent-color:var(--green); width:150px; height:20px}
+input[type=number]{width:62px; padding:4px 6px; border:1px solid var(--line); border-radius:7px; font:inherit; font-size:13px}
+.btn{border:1px solid var(--line); background:#fff; border-radius:9px; padding:7px 12px; font-size:13px; font-weight:600; color:var(--ink)}
+.btn:hover{background:#f7faf6; border-color:#cdd8cb}
+.btn.primary{background:var(--green); border-color:var(--green); color:#fff}
+.btn.primary:hover{background:#125436}
+.btn.ghost{background:transparent; border-style:dashed}
+.btn:disabled{opacity:.45; cursor:not-allowed}
+.spacer{flex:1 1 auto}
+.file-label{position:relative; overflow:hidden; display:inline-block}
+.file-label input{position:absolute; inset:0; opacity:0; cursor:pointer}
+
+/* attention */
+.attention{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin-bottom:16px}
+.att{border-radius:14px; padding:12px 14px; border:1px solid var(--line); background:var(--card); box-shadow:var(--shadow); cursor:pointer; text-align:left}
+.att:hover{border-color:#c9d6c6}
+.att .t{display:flex; align-items:center; gap:8px; font-size:13px; font-weight:700}
+.att .b{font-size:12.5px; color:var(--muted); margin-top:4px}
+.att .num{font-size:19px; font-weight:700; float:right; letter-spacing:-.3px}
+.att.over{border-left:4px solid var(--amber)}
+.att.under{border-left:4px solid var(--green)}
+.att.data{border-left:4px solid var(--blue)}
+
+/* layout */
+.layout{display:grid; grid-template-columns:minmax(0,1.55fr) minmax(340px,.85fr); gap:14px; align-items:start}
+@media (max-width:1040px){ .layout{grid-template-columns:1fr} .metrics{grid-template-columns:repeat(2,1fr)} .attention{grid-template-columns:1fr} }
+
+/* table */
+.table-wrap{overflow:auto; max-height:none}
+table{width:100%; border-collapse:separate; border-spacing:0; font-size:13px}
+thead th{position:sticky; top:0; z-index:2; background:#fbfdfa; text-align:left; font-size:11px;
+  text-transform:uppercase; letter-spacing:.05em; color:var(--muted); font-weight:700; padding:9px 10px; border-bottom:1px solid var(--line)}
+tbody td{padding:9px 10px; border-bottom:1px solid #eef2ec; vertical-align:middle}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:#f9fcf8}
+tbody tr.sel{background:#f1f8f2; box-shadow:inset 3px 0 0 var(--green)}
+.pname{font-weight:600}
+.pmeta{font-size:11.5px; color:var(--muted)}
+.right{text-align:right}
+.nowrap{white-space:nowrap}
+
+/* market bar */
+.mbar{position:relative; height:22px; width:118px}
+.mbar .track{position:absolute; left:0; right:0; top:9px; height:4px; border-radius:3px;
+  background:linear-gradient(90deg,#f0c08a,#e8ecdf,#a9d4b7)}
+.mbar .med{position:absolute; top:4px; width:2px; height:14px; background:#6c7a71; border-radius:2px; transform:translateX(-1px)}
+.mbar .you{position:absolute; top:4px; width:10px; height:14px; border-radius:3px; background:var(--ink); transform:translateX(-5px);
+  box-shadow:0 0 0 2px #fff}
+.mbar .you.hi{background:var(--amber)}
+.mbar .you.lo{background:var(--green)}
+
+/* sparkline */
+.spark{display:block}
+
+/* detail */
+.detail{position:sticky; top:14px; padding:0; overflow:auto; max-height:calc(100vh - 28px)}
+.detail-inner{padding:16px}
+.detail h3{font-size:17px; letter-spacing:-.2px}
+.detail .lede{font-size:12.5px; color:var(--muted); margin-top:2px}
+.kv{display:grid; grid-template-columns:auto 1fr; gap:6px 12px; font-size:13px; margin:10px 0}
+.kv div:nth-child(odd){color:var(--muted)}
+.kv div:nth-child(even){text-align:right; font-weight:600; font-variant-numeric:tabular-nums}
+
+.block{border:1px solid var(--line); border-radius:12px; padding:12px; margin-top:12px; background:#fcfdfb}
+.block h4{font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin-bottom:8px}
+.reason{font-size:14px; line-height:1.45}
+.price-move{display:flex; align-items:center; gap:10px; margin:8px 0 4px; font-weight:700; font-size:16px}
+.price-move .arrow{color:var(--muted); font-weight:400}
+
+.evidence{display:flex; flex-direction:column; gap:8px}
+.ev{display:grid; grid-template-columns:1fr auto; gap:2px 10px; font-size:12.5px; padding-bottom:8px; border-bottom:1px dashed #e7ece4}
+.ev:last-child{border-bottom:0; padding-bottom:0}
+.ev .who{font-weight:650}
+.ev .src{font-size:11px; color:var(--muted); grid-column:1/-1}
+.ev .upx{text-align:right; font-weight:700; font-variant-numeric:tabular-nums}
+.ev .raw{text-align:right; font-size:11px; color:var(--muted)}
+.ev.isold{opacity:.62}
+
+.slider-box{margin-top:10px}
+.slider-top{display:flex; justify-content:space-between; font-size:12px; color:var(--muted); margin-bottom:4px}
+input[type=range].whatif{width:100%; height:26px; accent-color:var(--green)}
+.floorline{display:flex; align-items:center; gap:6px; font-size:11.5px; color:var(--red); margin-top:4px}
+
+.actions{display:flex; gap:8px; margin-top:12px}
+.actions .btn{flex:1}
+.note{font-size:11.5px; color:var(--muted); margin-top:8px; line-height:1.45}
+
+/* log */
+.log{margin-top:18px}
+.log table{font-size:12.5px}
+.empty{padding:14px; color:var(--muted); font-size:13px}
+
+/* misc */
+.banner{display:flex; gap:10px; align-items:flex-start; padding:10px 12px; border-radius:10px;
+  background:#fbf7ee; border:1px solid #efe3c9; font-size:12.5px; margin-bottom:12px}
+hr.sep{border:0; border-top:1px solid var(--line); margin:14px 0}
+footer{margin-top:26px; font-size:11.5px; color:var(--muted); line-height:1.6}
+footer b{color:var(--ink)}
+.legend{display:flex; gap:14px; flex-wrap:wrap; font-size:11.5px; color:var(--muted); margin-top:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="brand">
+      <div class="logo">PP</div>
+      <div>
+        <h1>Price Pulse</h1>
+        <div class="sub">Pricing advisor · GreenLeaf Organics · 40 SKUs</div>
+      </div>
+    </div>
+    <div class="top-right">
+      <span class="chip demo">DEMO · 100% synthetic data</span>
+      <span class="chip hold" id="asOf">Data as of 12 Dec 2026</span>
+    </div>
+  </header>
+
+  <section class="metrics" aria-label="Key metrics">
+    <div class="metric ok">
+      <div class="k">Match accuracy</div>
+      <div class="v" id="mMatch">—</div>
+      <div class="n" id="mMatchN">vs. ground-truth labels</div>
+    </div>
+    <div class="metric ok">
+      <div class="k">Guardrail compliance</div>
+      <div class="v" id="mGuard">—</div>
+      <div class="n" id="mGuardN">no price below cost + margin</div>
+    </div>
+    <div class="metric">
+      <div class="k">Time to first insight</div>
+      <div class="v" id="mTime">—</div>
+      <div class="n">CSV parse → flagged shortlist</div>
+    </div>
+    <div class="metric">
+      <div class="k">Market-price freshness</div>
+      <div class="v" id="mOld">—</div>
+      <div class="n" id="mOldN">listings older than 30 days</div>
+    </div>
+  </section>
+
+  <section class="panel controls" aria-label="Controls">
+    <div class="ctl">
+      <label for="mm">Your minimum margin</label>
+      <input type="range" id="mm" min="10" max="40" step="1" value="20" aria-describedby="mmVal">
+      <strong class="mono" id="mmVal">20%</strong>
+    </div>
+    <div class="ctl">
+      <label class="file-label btn ghost" for="csv">⬆ Upload your CSV
+        <input type="file" id="csv" accept=".csv,text/csv">
+      </label>
+      <button class="btn" id="demoBtn">Reload demo data</button>
+      <button class="btn" id="sampleBtn">Download sample CSV</button>
+    </div>
+    <div class="spacer"></div>
+    <div class="ctl tiny muted" id="rowCount">40 products loaded</div>
+  </section>
+
+  <section class="attention" aria-label="Needs attention">
+    <button class="att over" data-filter="overpriced">
+      <span class="num" id="nOver">0</span>
+      <div class="t"><span class="chip lower">Overpriced</span></div>
+      <div class="b">Above market &amp; sales falling — show / hide</div>
+    </button>
+    <button class="att under" data-filter="underpriced">
+      <span class="num" id="nUnder">0</span>
+      <div class="t"><span class="chip raise">Underpriced</span></div>
+      <div class="b">Below market, selling well, thin margin</div>
+    </button>
+    <button class="att data" data-filter="all">
+      <span class="num" id="nReview">0</span>
+      <div class="t"><span class="chip review">Needs review</span></div>
+      <div class="b">Ambiguous competitor match — confirm</div>
+    </button>
+  </section>
+
+  <main class="layout">
+    <div class="panel table-wrap">
+      <table id="table">
+        <thead>
+          <tr>
+            <th>Product</th>
+            <th class="right">Your unit price</th>
+            <th>Market (low · med · high)</th>            <th class="right">Position</th>
+            <th>3-mo sales</th>
+            <th class="right">Margin</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+      <div class="tiny muted" style="padding:9px 12px; border-top:1px solid var(--line); background:#fbfdfa">
+        Every market price carries its source and capture date — select a product to see each listing.
+        Listings older than 30 days are marked <b>OLD</b> and excluded from the median.
+      </div>
+    </div>
+    <aside class="panel detail" id="detail" aria-live="polite"></aside>
+  </main>
+
+  <section class="panel log">
+    <div class="detail-inner">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+        <div>
+          <h3 style="font-size:16px">Decision log</h3>
+          <div class="small muted">Every accept / reject is recorded with the price it was based on.</div>
+        </div>
+        <div style="display:flex;gap:8px">
+          <button class="btn" id="exportBtn" disabled>Export accepted prices (CSV)</button>
+          <button class="btn" id="clearBtn" disabled>Clear log</button>
+        </div>
+      </div>
+      <div id="logBody" class="empty">No decisions yet. Select a product, review the recommendation, then Accept or Reject.</div>
+    </div>
+  </section>
+
+  <footer>
+    <b>What this is.</b> A working demo of Price Pulse. All shop, sales and competitor figures are
+    <b>synthetic</b> and generated for this demo — no scraping, no store logins, no personal data.
+    Every market price shows its source and observation date; listings older than 30 days are marked
+    <span class="chip old">OLD</span> and excluded from the market median.<br>
+    <b>Guardrail.</b> Floor price = cost ÷ (1 − minimum margin). The what-if slider cannot go below it,
+    and every recommendation is clamped to it.<br>
+    <b>Simulation.</b> Projected units and gross profit are a <span class="chip sim">SIMULATION</span> using a
+    stated price-sensitivity assumption, not a forecast or a promise.
+    <div class="legend">
+      <span>● Market bar: <b>amber</b> = above median · <b>green</b> = below median · <b>dark</b> = at market</span>
+      <span>Unit prices are per 100 g / 100 ml so pack sizes are comparable.</span>
+    </div>
+  </footer>
+</div>
+<script>
+/* ===================== data ===================== */
+'use strict';
+
+const TODAY = new Date('2026-12-12T00:00:00');
+const STALE_DAYS = 30;
+const CAP = 0.12;                 // max single-step price move, unless the floor forces more
+const TARGET = 0.985;             // aim just under the market median when cutting
+
+// Price sensitivity used only for the SIMULATION (units gained/lost per 1% price change)
+const CAT_SENS = {
+  'Staples': 1.4, 'Oils & Ghee': 1.6, 'Dry Fruits & Nuts': 1.8, 'Sweeteners': 1.2,
+  'Snacks': 1.5, 'Tea & Coffee': 1.3, 'Spices': 1.3, 'Personal Care': 1.2
+};
+const ABOVE_MARKET_SENS = 2.8;    // above-market items compete on a visible comparison page
+
+// name, category, pack qty, base unit, cost, price, stock, sales m1..m3, market median unit price, tag
+const RAW = [
+  ['Sona Masoori Rice',        'Staples',           5000,'g', 368, 470,  42,  86, 78, 70,   9.25, ''],
+  ['Toor Dal',                 'Staples',           1000,'g', 115, 148,  30, 120,122,125,  14.60, ''],
+  ['Whole Wheat Atta',         'Staples',           5000,'g', 140, 255,  55, 140,132,118,   4.55, ''],
+  ['Basmati Rice',             'Staples',           5000,'g', 480, 620,  26,  58, 55, 52,  12.15, 'old'],
+  ['Chana Dal',                'Staples',           1000,'g',  92, 118,  34,  70, 68, 66,  11.55, ''],
+  ['Rolled Oats',              'Staples',           1000,'g', 100, 132,  20,  48, 52, 57,  13.50, 'rev'],
+  ['Bajra Flour',              'Staples',            500,'g',  28,  37,  15,  26, 25, 24,   7.25, ''],
+  ['Poha (Flattened Rice)',    'Staples',            500,'g',  26,  34,  38,  40, 39, 37,   6.65, ''],
+  ['Cold-Pressed Groundnut Oil','Oils & Ghee',       1000,'ml',160, 239,  64,  84, 66, 51,  20.50, ''],
+  ['Mustard Oil',              'Oils & Ghee',        1000,'ml',142, 182,  22,  62, 60, 59,  17.95, ''],
+  ['Sunflower Oil',            'Oils & Ghee',        5000,'ml',630, 790,  18,  44, 42, 40,  15.55, ''],
+  ['A2 Cow Ghee',              'Oils & Ghee',         500,'ml',605, 762,  12,  30, 32, 35, 149.80, ''],
+  ['Virgin Coconut Oil',       'Oils & Ghee',         500,'ml',165, 215,  28,  50, 52, 55,  42.20, 'old'],
+  ['Sesame Oil',               'Oils & Ghee',         500,'ml',190, 245,  16,  24, 25, 26,  47.80, ''],
+  ['Groundnut Oil (Bulk Tin)', 'Oils & Ghee',        5000,'ml',820,1045,   7,  12, 11, 10,  20.45, ''],
+  ['Almonds',                  'Dry Fruits & Nuts',   500,'g', 420, 495,  16, 120,135,150, 109.00, ''],
+  ['Cashews',                  'Dry Fruits & Nuts',   250,'g', 210, 285,  14,  42, 44, 46, 111.00, ''],
+  ['Raisins',                  'Dry Fruits & Nuts',   250,'g',  78, 108,  30,  36, 35, 34,  42.00, ''],
+  ['Walnuts',                  'Dry Fruits & Nuts',   250,'g', 240, 330,   9,  22, 23, 25, 128.00, ''],
+  ['Pistachios',               'Dry Fruits & Nuts',   200,'g', 260, 350,  11,  18, 19, 20, 170.00, ''],
+  ['Medjool Dates',            'Dry Fruits & Nuts',   500,'g', 320, 430,  13,  20, 21, 23,  84.00, ''],
+  ['Organic Jaggery',          'Sweeteners',          500,'g',  62,  76,  24, 140,175,215,  21.00, ''],
+  ['Raw Forest Honey',         'Sweeteners',          500,'g', 240, 320,  17,  28, 30, 33,  62.00, 'old'],
+  ['Coconut Sugar',            'Sweeteners',          400,'g', 145, 195,  19,  16, 17, 18,  47.50, ''],
+  ['Palm Jaggery',             'Sweeteners',          500,'g',  95, 128,  21,  22, 21, 20,  24.80, ''],
+  ['Ragi Millet Cookies',      'Snacks',              200,'g',  68,  95,  46,  64, 66, 69,  46.00, ''],
+  ['Roasted Chana',            'Snacks',              500,'g',  55,  68,  52,  70, 78, 88,  15.10, ''],
+  ['Banana Chips',             'Snacks',              250,'g',  62,  88,  33,  40, 42, 45,  34.20, ''],
+  ['Peanut Butter',            'Snacks',              400,'g', 190, 232,  24,  30, 38, 47,  63.50, ''],
+  ['Multigrain Khakhra',       'Snacks',              200,'g',  48,  68,  29,  34, 35, 37,  33.00, ''],
+  ['Assam Black Tea',          'Tea & Coffee',        500,'g', 210, 285,  23,  38, 39, 41,  55.00, 'old'],
+  ['Green Tea',                'Tea & Coffee',        100,'g', 145, 215,  31,  44, 46, 49, 208.00, ''],
+  ['Filter Coffee',            'Tea & Coffee',        500,'g', 260, 345,  15,  26, 27, 29,  67.00, ''],
+  ['Chamomile Tea',            'Tea & Coffee',         50,'g', 180, 265,  12,  14, 15, 16, 510.00, ''],
+  ['Organic Turmeric Powder',  'Spices',              100,'g',  34,  41,  18,  44, 46, 48,  38.00, ''],
+  ['Sambar Powder',            'Spices',              200,'g',  58,  82,  27,  30, 31, 32,  40.00, ''],
+  ['Black Pepper',             'Spices',              100,'g',  68,  95,  22,  26, 27, 28,  92.00, ''],
+  ['Cinnamon Sticks',          'Spices',              100,'g',  52,  78,  19,  18, 19, 20,  78.00, 'rev'],
+  ['Neem Soap',                'Personal Care',       100,'g',  32,  48,  40,  60, 62, 64,  46.00, ''],
+  ['Cold-Pressed Coconut Hair Oil','Personal Care',   200,'ml',120, 185,  26,  30, 31, 33,  90.00, '']
+];
+
+const COMPANIES = [
+  ['FreshCart',     'freshcart.example'],
+  ['OrganicBazaar', 'organicbazaar.example'],
+  ['KiranaKart',    'kiranakart.example'],
+  ['GreenBasket',   'greenbasket.example'],
+  ['DailyMart',     'dailymart.example']
+];
+const FRESH_DATES = ['2026-12-05','2026-12-07','2026-12-08','2026-12-10','2026-12-11'];
+const OLD_DATE = '2026-09-24';
+
+/* ===================== helpers ===================== */
+const $ = (s, r) => (r || document).querySelector(s);
+const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
+const per = u => (u === 'pcs' ? 1 : 100);
+
+function money(n, d) {
+  const v = Number(n) || 0;
+  return '₹' + v.toLocaleString('en-IN', { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 });
+}
+function pct(n, d) { return (Number(n) || 0).toFixed(d === undefined ? 1 : d) + '%'; }
+function signed(n, d) { return (n >= 0 ? '+' : '−') + Math.abs(n).toFixed(d === undefined ? 1 : d); }
+function daysAgo(dateStr) {
+  const d = new Date(dateStr + 'T00:00:00');
+  return Math.round((TODAY - d) / 86400000);
+}
+function shortDate(dateStr) {
+  const d = new Date(dateStr + 'T00:00:00');
+  return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+}
+function packLabel(qty, unit) {
+  if (unit === 'g') return qty >= 1000 ? (qty / 1000) + ' kg' : qty + ' g';
+  if (unit === 'ml') return qty >= 1000 ? (qty / 1000) + ' L' : qty + ' ml';
+  return qty + ' pcs';
+}
+function unitLabel(unit) { return unit === 'pcs' ? 'per pc' : 'per 100 ' + unit; }
+function unitPrice(price, qty, unit) { return price / (qty / per(unit)); }
+function median(nums) {
+  const a = nums.slice().sort((x, y) => x - y);
+  if (!a.length) return 0;
+  const m = Math.floor(a.length / 2);
+  return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2;
+}
+function fmtUnit(u, unit) { return money(u, u < 20 ? 2 : u < 200 ? 2 : 0) + ' /' + (unit === 'pcs' ? 'pc' : '100 ' + unit); }
+
+/* ===================== catalogue ===================== */
+let rows = [];
+let minMargin = 20;
+let selectedId = null;
+let decisions = [];
+let filterMode = 'all';
+let confirmed = {};      // sku -> true when the owner confirms an ambiguous match
+let firstInsightMs = null;
+let t0 = performance.now();
+
+function makeProduct(r, i) {
+  const [name, cat, qty, unit, cost, price, stock, m1, m2, m3, medUnit, tag] = r;
+  return {
+    id: 'GL-' + String(i + 1).padStart(3, '0'),
+    name, cat, qty, unit, cost, price, stock,
+    sales: [m1, m2, m3],
+    medUnit,
+    needsReview: tag === 'rev',
+    hasOld: tag === 'old',
+    source: 'demo',
+    _i: i
+  };
+}
+
+function buildListings(p) {
+  const i = p._i;
+  const pick = k => COMPANIES[(i + k) % COMPANIES.length];
+  const out = [];
+  const d1 = FRESH_DATES[i % FRESH_DATES.length];
+  const d2 = FRESH_DATES[(i + 2) % FRESH_DATES.length];
+  const d3 = FRESH_DATES[(i + 4) % FRESH_DATES.length];
+
+  const mk = (comp, qty, unitPriceValue, date, kind, titleSuffix) => {
+    const price = unitPriceValue * (qty / per(p.unit));
+    return {
+      competitor: comp[0],
+      title: p.name + (titleSuffix || '') + ' ' + packLabel(qty, p.unit),
+      qty, packUnit: p.unit, packLabel: packLabel(qty, p.unit),
+      price: Math.round(price * 100) / 100,
+      upx: unitPriceValue,
+      date, old: daysAgo(date) > STALE_DAYS,
+      source: comp[0] + ' — ' + kind + ' (synthetic panel ' + (daysAgo(date) > STALE_DAYS ? 'GL-09' : 'GL-12') + ')'
+    };
+  };
+
+  if (p.needsReview) {
+    // two equally plausible candidates: same product, pack sizes 2x apart either side
+    out.push(mk(pick(0), Math.max(25, Math.round(p.qty / 2)), p.medUnit * 0.97, d1, 'public product page'));
+    out.push(mk(pick(1), Math.round(p.qty * 2), p.medUnit * 1.03, d2, 'public product page'));
+    return out;
+  }
+
+  const decoyQty = (i % 2 === 0) ? p.qty * 2 : Math.max(25, Math.round(p.qty / 2));
+  out.push(mk(pick(0), p.qty, p.medUnit * 0.95, d1, 'public product page'));
+  out.push(mk(pick(1), p.qty, p.medUnit * 1.06, d2, 'public product page'));
+  out.push(mk(pick(2), decoyQty, p.medUnit, d3, 'public product page'));
+  if (p.hasOld) out.push(mk(COMPANIES[3], p.qty, p.medUnit * 0.91, OLD_DATE, 'archived snapshot'));
+  return out;
+}
+
+function marketFor(p) {
+  const fresh = p.listings.filter(l => !l.old);
+  const old = p.listings.filter(l => l.old);
+  if (!fresh.length) return { n: 0, oldCount: old.length, low: 0, median: 0, high: 0, fresh, old };
+  const up = fresh.map(l => l.upx);
+  return {
+    n: fresh.length, oldCount: old.length,
+    low: Math.min.apply(null, up),
+    median: median(up),
+    high: Math.max.apply(null, up),
+    fresh, old
+  };
+}
+
+/* Build a synthetic market panel for SKUs that are not in the demo catalogue. */
+function synthListings(p) {
+  const up = unitPrice(p.price, p.qty, p.unit);
+  p.medUnit = up * 1.0;
+  p._i = 0;
+  const base = [];
+  const spread = [0.94, 1.06, 1.0];
+  for (let k = 0; k < 3; k++) {
+    const comp = COMPANIES[k];
+    const qty = k === 2 ? (p.qty >= 1000 ? Math.round(p.qty / 2) : p.qty * 2) : p.qty;
+    const u = p.medUnit * spread[k];
+    base.push({
+      competitor: comp[0],
+      title: p.name + ' ' + packLabel(qty, p.unit),
+      qty, packUnit: p.unit, packLabel: packLabel(qty, p.unit),
+      price: Math.round(u * (qty / per(p.unit)) * 100) / 100,
+      upx: u,
+      date: FRESH_DATES[k],
+      old: false,
+      source: comp[0] + ' — public product page (synthetic panel, auto-generated)'
+    });
+  }
+  return base;
+}
+
+let DEMO_PANEL = null;
+function demoIndex() {
+  if (!DEMO_PANEL) {
+    DEMO_PANEL = {};
+    demoRows().forEach(p => {
+      DEMO_PANEL[p.name.toLowerCase()] = { listings: buildListings(p), medUnit: p.medUnit };
+    });
+  }
+  return DEMO_PANEL;
+}
+
+function loadCatalogue(list) {
+  rows = list;
+  const idx = demoIndex();
+  rows.forEach(p => {
+    if (!p.listings || !p.listings.length) {
+      if (p.source === 'demo') {
+        p.listings = buildListings(p);
+      } else {
+        const hit = idx[String(p.name || '').toLowerCase()];
+        if (hit) {
+          p.listings = hit.listings;
+          p.medUnit = hit.medUnit;
+        } else {
+          p.listings = synthListings(p);
+          p.placeholder = true;
+        }
+      }
+    }
+    p.market = marketFor(p);
+  });
+}
+
+function demoRows() {
+  return RAW.map(makeProduct);
+}
+
+/* ===================== matching ===================== */
+const STOP = new Set(['the','and','with','of','for','pack','organic','natural','pure','fresh','premium',
+  'free','gl','greenleaf','new','best','no','gm','g','kg','ml','l','litre','pcs','pc','tin','bulk']);
+
+function tokens(s) {
+  return String(s || '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(/\s+/)
+    .filter(t => t && !STOP.has(t) && !/^\d+$/.test(t));
+}
+function jaccard(a, b) {
+  const A = new Set(a), B = new Set(b);
+  if (!A.size && !B.size) return 1;
+  let inter = 0;
+  A.forEach(t => { if (B.has(t)) inter++; });
+  return inter / (A.size + B.size - inter);
+}
+function matchScore(p, l) {
+  const jac = jaccard(tokens(p.name), tokens(l.title));
+  const sameUnit = l.packUnit === p.unit ? 1 : 0;
+  const ratio = Math.max(l.qty, p.qty) / Math.max(1, Math.min(l.qty, p.qty));
+  const sizePlaus = 1 - Math.min(1, Math.abs(Math.log(ratio) / Math.log(2)) / 2);
+  return 0.55 * jac + 0.15 + 0.15 * sameUnit + 0.15 * sizePlaus;
+}
+function confidence(p, l) { return Math.round(matchScore(p, l) * 100); }
+
+/* ===================== analysis ===================== */
+function analyze(p) {
+  const m = p.market;
+  const u = unitPrice(p.price, p.qty, p.unit);
+  const margin = (p.price - p.cost) / p.price;
+  const trend = (p.sales[2] - p.sales[0]) / Math.max(1, p.sales[0]);
+  const mm = minMargin / 100;
+  const floorPrice = p.cost / (1 - mm);
+  const a = {
+    u, margin, trend, floorPrice,
+    floorUnit: unitPrice(floorPrice, p.qty, p.unit),
+    m, mm
+  };
+
+  if (p.needsReview && !confirmed[p.id]) {
+    a.status = 'review';
+    a.label = 'Needs review';
+    a.rec = p.price;
+    a.desired = p.price;
+    return a;
+  }
+  if (!m || m.n < 2) {
+    a.status = 'nodata';
+    a.label = 'No market data';
+    a.rec = p.price;
+    return a;
+  }
+
+  a.ratio = u / m.median;
+  a.above = a.ratio > 1.08;
+  a.below = a.ratio < 0.92;
+  a.falling = trend < -0.10;
+  a.rising = trend > 0.10;
+  a.underFloor = p.price < floorPrice - 0.005;
+
+  if (a.underFloor && a.below && a.rising) a.status = 'underpriced';
+  else if (a.underFloor) a.status = 'belowfloor';
+  else if (a.above && a.falling) a.status = 'overpriced';
+  else a.status = 'ok';
+
+  const medPrice = m.median * (p.qty / per(p.unit));
+  let desired = p.price;
+  if (a.status === 'overpriced') desired = medPrice * TARGET;
+  if (a.status === 'underpriced' || a.status === 'belowfloor') desired = Math.max(medPrice, floorPrice);
+
+  const loCap = Math.max(floorPrice, p.price * (1 - CAP));
+  const hiCap = Math.max(loCap, p.price * (1 + CAP));
+  let rec = clamp(desired, loCap, hiCap);
+  rec = Math.round(rec * 2) / 2;
+  if (rec < floorPrice) rec = Math.ceil(floorPrice * 2) / 2;   // floor always wins
+
+  a.medPrice = medPrice;
+  a.desired = desired;
+  a.rec = rec;
+  a.capped = Math.abs(rec - desired) > 0.51;
+  a.floorForced = desired < floorPrice - 0.51;
+  a.marginAfter = (rec - p.cost) / rec;
+  a.marginDelta = (a.marginAfter - margin) * 100;
+
+  const e = (a.status === 'overpriced') ? ABOVE_MARKET_SENS : (CAT_SENS[p.cat] || 1.4);
+  const d = (rec - p.price) / p.price;
+  const unitsAfter = Math.max(0, p.sales[2] * (1 - e * d));
+  a.e = e;
+  a.d = d;
+  a.unitsAfter = unitsAfter;
+  a.gpNow = (p.price - p.cost) * p.sales[2];
+  a.gpAfter = (rec - p.cost) * unitsAfter;
+  a.gpDelta = a.gpAfter - a.gpNow;
+  a.label = ({
+    underpriced: 'Underpriced',
+    belowfloor: 'Under floor',
+    overpriced: 'Overpriced',
+    ok: a.below ? 'Below market' : a.above ? 'Above market' : 'At market'
+  })[a.status];
+  if (a.status === 'ok' && p.placeholder) a.label = 'Placeholder panel';
+
+  a.reason = reasonFor(p, a);
+  return a;
+}
+
+function reasonFor(p, a) {
+  const m = a.m;
+  if (a.status === 'underpriced') {
+    const tail = a.rec < a.medPrice * 0.99 ? ' — still below the median.' : ' — level with the median.';
+    return 'You are ' + pct((1 - a.ratio) * 100) + ' below the market median of ' + fmtUnit(m.median, p.unit) +
+      ', and volume is up ' + pct(Math.abs(a.trend) * 100) + ' in three months — but the margin is only ' +
+      pct(a.margin * 100) + ', under your ' + minMargin + '% floor. Raise to ' + money(a.rec) + tail;
+  }
+  if (a.status === 'belowfloor') {
+    if (m.median < a.floorUnit) {
+      return 'The market median is ' + fmtUnit(m.median, p.unit) + ', below your floor of ' +
+        fmtUnit(a.floorUnit, p.unit) + '. You cannot win this SKU on price without losing money — ' +
+        'hold at the floor of ' + money(a.rec) + ' and renegotiate your buying cost.';
+    }
+    return 'Your price is under your own ' + minMargin + '% margin floor. The lowest defensible price is ' +
+      money(a.rec) + '; the market median of ' + fmtUnit(m.median, p.unit) + ' leaves room to get there.';
+  }
+  if (a.status === 'overpriced') {
+    const gap = pct((a.ratio - 1) * 100);
+    const blocked = a.rec > a.medPrice * 1.02;
+    return 'Priced ' + gap + ' above the market median and sales are down ' +
+      pct(Math.abs(a.trend) * 100) + ' in three months. ' +
+      (blocked
+        ? 'The market wants about ' + money(a.medPrice) + ', but your floor is ' + money(a.rec) +
+          ' — cut only to the floor and fix your buying price.'
+        : 'Come down to ' + money(a.rec) + ' to get back onto the comparison page.');
+  }
+  if (a.ratio < 0.92) {
+    return 'You are under the market median but volume is not climbing, so there is no evidence the discount is buying you anything. Hold at ' +
+      money(p.price) + '; raise only if you need the margin.';
+  }
+  if (a.ratio > 1.08) {
+    return 'Above the market median, but volume is holding up — the price is not costing you sales yet. Hold at ' +
+      money(p.price) + ' and watch the next 30 days.';
+  }
+  return 'Within ' + pct(Math.abs(a.ratio - 1) * 100) + ' of the market median of ' +
+    fmtUnit(m.median, p.unit) + ' with volume ' + (a.trend >= 0 ? 'steady' : 'soft') +
+    '. No change is worth the disruption — hold at ' + money(p.price) + '.';
+}
+
+/* ===================== rendering ===================== */
+const STATUS_CLASS = {
+  overpriced: 'lower', underpriced: 'raise', belowfloor: 'raise',
+  ok: 'hold', review: 'review', nodata: 'hold'
+};
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function chip(a) {
+  const cls = STATUS_CLASS[a.status] || 'hold';
+  return '<span class="chip ' + cls + '">' + esc(a.label || 'At market') + '</span>';
+}
+function marketBar(p, a) {
+  const m = a.m;
+  if (!m || !m.n) return '<span class="muted small">no data</span>';
+  const lo = m.low, hi = m.high;
+  const span = Math.max(hi - lo, 1e-6);
+  const pos = v => clamp((v - lo) / span, 0, 1) * 100;
+  const cls = a.u > m.median * 1.02 ? 'hi' : a.u < m.median * 0.98 ? 'lo' : '';
+  const note = a.u < m.low * 0.98 ? ' · below range' : a.u > m.high * 1.02 ? ' · above range' : '';
+  return '<div class="mbar" role="img" aria-label="Your unit price versus market range">' +
+      '<div class="track"></div>' +
+      '<div class="med" style="left:' + pos(m.median).toFixed(1) + '%"></div>' +
+      '<div class="you ' + cls + '" style="left:' + pos(a.u).toFixed(1) + '%"></div>' +
+    '</div>' +
+    '<div class="tiny muted mono nowrap">' + money(m.low, 2) + ' · ' + money(m.median, 2) + ' · ' + money(m.high, 2) + note + '</div>';
+}
+function spark(p) {
+  const s = p.sales;
+  const max = Math.max.apply(null, s), min = Math.min.apply(null, s), r = Math.max(1, max - min);
+  const pts = s.map((v, i) => (4 + i * 23) + ',' + (16 - ((v - min) / r) * 12).toFixed(1)).join(' ');
+  const up = s[2] >= s[0];
+  return '<svg class="spark" width="54" height="20" viewBox="0 0 54 20" aria-hidden="true">' +
+    '<polyline points="' + pts + '" fill="none" stroke="' + (up ? '#16643f' : '#b3261e') +
+    '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+    '<span class="tiny muted mono"> ' + s[0] + '→' + s[2] + '</span>';
+}
+
+function renderMetrics(mt) {
+  $('#mMatch').textContent = mt.accPct + '%';
+  $('#mMatchN').textContent = mt.auto + ' of ' + mt.total + ' auto-matched · ' + (mt.total - mt.auto) + ' need review';
+  $('#mGuard').textContent = mt.guardPct + '%';
+  $('#mGuardN').textContent = mt.compliant + ' of ' + mt.actionable + ' recommendations ≥ cost + ' + minMargin + '%';
+  $('#mOld').textContent = mt.old + ' / ' + mt.listings;
+  $('#mOldN').textContent = 'listings marked OLD (excluded from median)';
+  $('#nOver').textContent = mt.analysed.filter(x => x.a.status === 'overpriced').length;
+  $('#nUnder').textContent = mt.analysed.filter(x => x.a.status === 'underpriced').length;
+  $('#nReview').textContent = mt.analysed.filter(x => x.a.status === 'review').length;
+  $('#rowCount').textContent = mt.total + ' products loaded · ' + mt.listings + ' market listings';
+}
+
+function renderTable(analysed) {
+  const body = $('#tbody');
+  const list = analysed.filter(x => {
+    if (filterMode === 'all') return true;
+    if (filterMode === 'review') return x.a.status === 'review';
+    return x.a.status === filterMode;
+  });
+  if (!list.length) {
+    body.innerHTML = '<tr><td colspan="7" class="empty">Nothing in this filter.</td></tr>';
+    return;
+  }
+  body.innerHTML = list.map(x => {
+    const p = x.p, a = x.a;
+    const ready = a.status !== 'review' && a.status !== 'nodata' && a.m && a.m.n >= 2;
+    const sel = p.id === selectedId ? ' class="sel"' : '';
+    return '<tr data-id="' + p.id + '" tabindex="0"' + sel + '>' +
+      '<td><div class="pname">' + esc(p.name) + '</div><div class="pmeta">' + packLabel(p.qty, p.unit) + ' · ' + esc(p.cat) + '</div></td>' +
+      '<td class="right mono nowrap">' + fmtUnit(a.u, p.unit) + '<div class="tiny muted">' + money(p.price) + ' / pack</div></td>' +
+      '<td>' + (ready ? marketBar(p, a) : '<span class="muted small">' + (a.status === 'review' ? 'confirm match' : 'no data') + '</span>') + '</td>' +
+      '<td class="right mono nowrap">' + (ready ? ((a.ratio - 1) * 100 >= 0 ? '+' : '') + ((a.ratio - 1) * 100).toFixed(1) + '%' : '—') +
+        '<div class="tiny muted">vs median</div></td>' +
+      '<td class="nowrap">' + spark(p) + '</td>' +
+      '<td class="right mono nowrap">' + pct(a.margin * 100) +
+        '<div class="tiny muted">floor ' + pct(minMargin) + '</div></td>' +
+      '<td>' + chip(a) + '</td>' +
+      '</tr>';
+  }).join('');
+}
+
+/* ===================== detail panel ===================== */
+const whatIf = {};
+
+function renderDetail(p) {
+  const a = analyze(p);
+  const m = a.m;
+  const el = $('#detail');
+  const blocked = (a.status === 'review' || a.status === 'nodata');
+  let h = '<div class="detail-inner">';
+
+  h += '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">' +
+       '<div><h3>' + esc(p.name) + '</h3><div class="lede">' + esc(p.cat) + ' · ' +
+       packLabel(p.qty, p.unit) + ' · ' + p.id + '</div></div>' + chip(a) + '</div>';
+
+  h += '<div class="kv">' +
+    '<div>Your price</div><div>' + money(p.price) + ' <span class="muted tiny">/ pack</span></div>' +
+    '<div>Your unit price</div><div>' + fmtUnit(a.u, p.unit) + '</div>' +
+    '<div>Market median</div><div>' + (a.status !== 'review' && a.status !== 'nodata' && a.m && a.m.n ? fmtUnit(m.median, p.unit) : '—') + '</div>' +
+    '<div>Sales trend (3 mo)</div><div>' + (a.trend >= 0 ? '+' : '−') + pct(Math.abs(a.trend) * 100) + '</div>' +
+    '<div>Gross margin</div><div>' + pct(a.margin * 100) + ' <span class="muted tiny">(floor ' + minMargin + '%)</span></div>' +
+    '<div>Stock on hand</div><div>' + p.stock + ' packs</div>' +
+    '</div>';
+
+  if (a.status === 'review') {
+    h += '<div class="block"><h4>Ambiguous competitor match</h4>' +
+      '<p class="reason">Two listings are equally plausible and the pack sizes differ. Price Pulse will not guess — confirm the match once and the market range locks in.</p><div class="evidence">';
+    p.listings.forEach(l => {
+      h += '<div class="ev"><div><span class="who">' + esc(l.competitor) + '</span> <span class="muted">' + esc(l.title) + '</span></div>' +
+           '<div class="upx">' + fmtUnit(l.upx, p.unit) + '</div>' +
+           '<div class="src">' + money(l.price, 2) + ' / ' + l.packLabel + ' · ' + esc(l.source) + ' · ' + shortDate(l.date) + ' · match ' + confidence(p, l) + '%</div></div>';
+    });
+    h += '</div><div class="actions"><button class="btn primary" data-act="confirm" style="flex:1">Yes, these are the same product</button></div></div>';
+    h += '</div>';
+    el.innerHTML = h;
+    return;
+  }
+
+  if (a.status === 'nodata') {
+    h += '<div class="block"><h4>No market data</h4><p class="reason">There are no fresh competitor listings for this SKU, so Price Pulse will not recommend a price. Add at least two observed competitor prices to unlock a recommendation.</p></div></div>';
+    el.innerHTML = h;
+    return;
+  }
+
+  const dir = a.rec > p.price + 0.01 ? 'Raise' : a.rec < p.price - 0.01 ? 'Lower' : 'Hold';
+  const dirCls = dir === 'Raise' ? 'raise' : dir === 'Lower' ? 'lower' : 'hold';
+  const movePct = Math.abs(a.d) * 100;
+
+  if (p.placeholder) {
+    h += '<div class="block" style="background:#fbf7ee;border-color:#efe3c9"><h4>Placeholder market panel</h4>' +
+      '<p class="reason">This SKU has no observed competitor listing, so the range is built from your own price. ' +
+      'Capture 2–3 real competitor prices before acting on this recommendation.</p></div>';
+  }
+
+  h += '<div class="block"><h4>Recommendation</h4>' +
+    '<div class="price-move">' + money(p.price) + '<span class="arrow">→</span>' + money(a.rec) +
+    ' <span class="chip ' + dirCls + '">' + dir + (dir === 'Hold' ? '' : ' ' + pct(movePct)) + '</span></div>' +
+    '<p class="reason">' + esc(a.reason) + '</p>' +
+    '<div class="kv">' +
+      '<div>Margin</div><div>' + pct(a.margin * 100) + ' → ' + pct(a.marginAfter * 100) +
+        ' <span class="tiny muted">(' + signed(a.marginDelta) + ' pp)</span></div>' +
+      '<div>Units / month</div><div>' + p.sales[2] + ' → ' + a.unitsAfter.toFixed(1) + ' <span class="chip sim">SIM</span></div>' +
+      '<div>Gross profit / month</div><div>' + money(a.gpNow) + ' → ' + money(a.gpAfter) +
+        ' <span class="tiny ' + (a.gpDelta >= 0 ? '' : '') + '">(' + (a.gpDelta >= 0 ? '+' : '−') + money(Math.abs(a.gpDelta)) + ')</span> <span class="chip sim">SIM</span></div>' +
+    '</div>' +
+    '<div class="note">Simulation assumes ' + a.e + '% volume change per 1% price change' +
+      (a.status === 'overpriced' ? ' (comparison-page shoppers are price-sensitive).' : '.') +
+      ' This is an estimate, not a forecast.</div>' +
+    (a.floorForced ? '<div class="note" style="color:#b3261e"><b>Floor applied.</b> The market would allow ' + money(a.desired) + ', but your ' + minMargin + '% minimum margin sets a hard floor at ' + money(a.floorPrice) + '.</div>' : '') +
+    (a.capped && !a.floorForced ? '<div class="note">Moves are capped at ±12% per step so a single change does not shock regulars.</div>' : '') +
+    '</div>';
+
+  const floorPx = Math.ceil(a.floorPrice * 2) / 2;
+  const maxPx = Math.max(a.m.high * (p.qty / per(p.unit)), p.price * 1.3, floorPx + 1);
+  const startPx = whatIf[p.id] !== undefined ? clamp(whatIf[p.id], floorPx, maxPx) : clamp(a.rec, floorPx, maxPx);
+
+  h += '<div class="block"><h4>What if…</h4>' +
+    '<div class="slider-top"><span>Your price per pack</span><strong class="mono" id="wiPrice">' + money(startPx, 2) + '</strong></div>' +
+    '<input type="range" class="whatif" id="wi" min="' + floorPx + '" max="' + maxPx.toFixed(2) + '" step="0.5" value="' + startPx.toFixed(2) + '" aria-label="What-if price">' +
+    '<div class="floorline">⛔ Hard floor ' + money(floorPx, 2) + ' — cost ' + money(p.cost) + ' ÷ (1 − ' + minMargin + '%)</div>' +
+    '<div class="kv" style="margin-top:6px">' +
+      '<div>Unit price</div><div id="wiUnit"></div>' +
+      '<div>vs market median</div><div id="wiPos"></div>' +
+      '<div>Gross margin</div><div id="wiMargin"></div>' +
+      '<div>Units / month <span class="chip sim">SIM</span></div><div id="wiUnits"></div>' +
+      '<div>Gross profit / month <span class="chip sim">SIM</span></div><div id="wiGp"></div>' +
+    '</div></div>';
+
+  h += '<div class="actions">' +
+    '<button class="btn primary" data-act="accept">' + (dir === 'Hold' ? 'Accept hold' : 'Accept ' + money(a.rec)) + '</button>' +
+    '<button class="btn" data-act="reject">Reject</button></div>';
+
+  h += '<div class="block"><h4>Market evidence · ' + m.n + ' fresh' +
+    (m.oldCount ? ' · ' + m.oldCount + ' OLD' : '') + '</h4><div class="evidence">';
+  p.listings.forEach(l => {
+    h += '<div class="ev' + (l.old ? ' isold' : '') + '">' +
+      '<div><span class="who">' + esc(l.competitor) + '</span> <span class="muted">' + esc(l.title) + '</span></div>' +
+      '<div class="upx">' + fmtUnit(l.upx, p.unit) + '</div>' +
+      '<div class="src">' + money(l.price, 2) + ' / ' + l.packLabel + ' · ' + esc(l.source) + ' · <b>' + shortDate(l.date) + '</b> · match ' + confidence(p, l) + '%' +
+      (l.old ? ' <span class="chip old">OLD</span>' : '') + '</div></div>';
+  });
+  h += '</div>' +
+    '<div class="note">' + (m.oldCount ? m.oldCount + ' listing' + (m.oldCount > 1 ? 's' : '') + ' excluded as OLD (over 30 days). ' : '') +
+    'Median is computed only from fresh listings. Unit prices are normalised to ' + unitLabel(p.unit) + '.</div>' +
+    '<div class="note">Supply/demand note: this demo panel is synthetic. In production each row would link to the observed public listing and its capture date.</div></div>';
+
+  h += '</div>';
+  el.innerHTML = h;
+
+  const wi = $('#wi');
+  if (wi) {
+    const upd = () => {
+      const val = +wi.value;
+      const margin = (val - p.cost) / val;
+      const u = unitPrice(val, p.qty, p.unit);
+      const ratio = u / m.median;
+      const d = (val - p.price) / p.price;
+      const units = Math.max(0, p.sales[2] * (1 - a.e * d));
+      const gp = (val - p.cost) * units;
+      const delta = gp - a.gpNow;
+      $('#wiPrice').textContent = money(val, 2);
+      $('#wiUnit').textContent = fmtUnit(u, p.unit);
+      $('#wiPos').textContent = (ratio * 100 - 100 >= 0 ? '+' : '') + (ratio * 100 - 100).toFixed(1) + '% vs median';
+      $('#wiMargin').textContent = pct(margin * 100) + (margin * 100 < minMargin ? ' — under floor' : '');
+      $('#wiUnits').textContent = units.toFixed(1);
+      $('#wiGp').textContent = money(gp) + (delta >= 0 ? ' (+' : ' (−') + money(Math.abs(delta)) + '/mo)';
+      whatIf[p.id] = val;
+    };
+    wi.addEventListener('input', upd);
+    upd();
+  }
+}
+
+/* ===================== decision log ===================== */
+function renderLog() {
+  const el = $('#logBody');
+  const exp = $('#exportBtn'), clr = $('#clearBtn');
+  if (!decisions.length) {
+    el.className = 'empty';
+    el.innerHTML = 'No decisions yet. Select a product, review the recommendation, then Accept or Reject.';
+    exp.disabled = true; clr.disabled = true;
+    return;
+  }
+  el.className = '';
+  exp.disabled = !decisions.some(d => d.action === 'accept');
+  clr.disabled = false;
+  el.innerHTML = '<table><thead><tr><th>Time</th><th>Product</th><th>Decision</th><th class="right">Price</th><th class="right">Margin</th></tr></thead><tbody>' +
+    decisions.slice().reverse().map(d =>
+      '<tr><td class="mono tiny">' + d.at + '</td>' +
+      '<td>' + esc(d.name) + '</td>' +
+      '<td><span class="chip ' + (d.action === 'accept' ? 'raise' : 'hold') + '">' + (d.action === 'accept' ? 'Accepted' : 'Rejected') + '</span></td>' +
+      '<td class="right mono">' + money(d.from) + ' → ' + money(d.to) + '</td>' +
+      '<td class="right mono">' + pct(d.mBefore * 100) + ' → ' + pct(d.mAfter * 100) + '</td></tr>'
+    ).join('') + '</tbody></table>';
+}
+
+/* ===================== orchestration ===================== */
+function renderAll() {
+  const mt = computeMetrics();
+  renderMetrics(mt);
+  renderTable(mt.analysed);
+  renderLog();
+  if (!rows.some(p => p.id === selectedId)) {
+    const flagged = mt.analysed.find(x => x.a.status === 'underpriced') ||
+                    mt.analysed.find(x => x.a.status === 'overpriced') ||
+                    mt.analysed[0];
+    selectedId = flagged ? flagged.p.id : null;
+  }
+  const sel = rows.find(p => p.id === selectedId);
+  if (sel) renderDetail(sel);
+  return mt;
+}
+
+/* ===================== CSV ===================== */
+function splitCSVLine(line) {
+  const out = []; let cur = '', q = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (q) {
+      if (ch === '"') { if (line[i + 1] === '"') { cur += '"'; i++; } else q = false; }
+      else cur += ch;
+    } else if (ch === '"') q = true;
+    else if (ch === ',') { out.push(cur); cur = ''; }
+    else cur += ch;
+  }
+  out.push(cur);
+  return out;
+}
+function parsePackSize(str, unitHint) {
+  const s = String(str || '').toLowerCase().trim();
+  const m = s.match(/([\d.]+)\s*(kg|kgs|g|gm|gms|ml|l|ltr|litre|litres|pcs|pc)/);
+  if (m) {
+    let n = parseFloat(m[1]); let u = m[2];
+    if (u === 'kg' || u === 'kgs') { n *= 1000; u = 'g'; }
+    else if (u === 'l' || u === 'ltr' || u === 'litre' || u === 'litres') { n *= 1000; u = 'ml'; }
+    else if (u === 'gm' || u === 'gms') u = 'g';
+    else if (u === 'pc') u = 'pcs';
+    return { qty: n, unit: u };
+  }
+  const n = parseFloat(s) || 1;
+  return { qty: n, unit: unitHint || 'pcs' };
+}
+function csvToRows(text) {
+  const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/).filter(l => l.trim().length);
+  if (lines.length < 2) throw new Error('CSV needs a header and at least one row.');
+  const head = splitCSVLine(lines[0]).map(h => h.trim().toLowerCase().replace(/\s+/g, '_'));
+  const idx = (name, alt) => {
+    let i = head.indexOf(name);
+    if (i < 0 && alt) i = head.indexOf(alt);
+    return i;
+  };
+  const col = {
+    sku: idx('sku'), name: idx('name', 'product'), cat: idx('category'),
+    size: idx('pack_size', 'size'), unit: idx('pack_unit', 'unit'),
+    cost: idx('cost'), price: idx('price'), stock: idx('stock'),
+    m1: idx('sales_m1', 'sales_month_1'), m2: idx('sales_m2', 'sales_month_2'), m3: idx('sales_m3', 'sales_month_3')
+  };
+  if (col.name < 0 || col.cost < 0 || col.price < 0) throw new Error('CSV needs at least name, cost and price columns.');
+  const out = [];
+  for (let r = 1; r < lines.length; r++) {
+    const cells = splitCSVLine(lines[r]);
+    const get = k => (col[k] >= 0 ? String(cells[col[k]] == null ? '' : cells[col[k]]).trim() : '');
+    const name = get('name');
+    const cost = parseFloat(get('cost'));
+    const price = parseFloat(get('price'));
+    if (!name || !isFinite(cost) || !isFinite(price) || price <= 0) continue;
+    const ps = parsePackSize(get('size'), get('unit') || 'g');
+    const unit = (get('unit') || ps.unit || 'g').toLowerCase();
+    const norm = unit === 'kg' || unit === 'kgs' ? 'g' : (unit === 'l' || unit === 'ltr' ? 'ml' : unit);
+    const qty = ps.unit === norm ? ps.qty : (norm === 'g' && ps.unit === 'ml' ? ps.qty : ps.qty);
+    out.push({
+      id: get('sku') || ('ROW-' + r),
+      name, cat: get('cat') || 'Uncategorised',
+      qty: qty || 1, unit: norm === 'pc' ? 'pcs' : norm,
+      cost, price,
+      stock: parseFloat(get('stock')) || 0,
+      sales: [parseFloat(get('m1')) || 0, parseFloat(get('m2')) || 0, parseFloat(get('m3')) || 0],
+      medUnit: 0, needsReview: false, hasOld: false,
+      source: 'upload', _i: r
+    });
+  }
+  if (!out.length) throw new Error('No usable rows found in that CSV.');
+  return out;
+}
+function sampleCSV() {
+  const head = 'sku,name,category,pack_size,pack_unit,cost,price,stock,sales_m1,sales_m2,sales_m3';
+  const body = RAW.map((r, i) => {
+    const [name, cat, qty, unit, cost, price, stock, m1, m2, m3] = r;
+    return ['GL-' + String(i + 1).padStart(3, '0'), '"' + name + '"', '"' + cat + '"',
+      '"' + packLabel(qty, unit) + '"', unit, cost, price, stock, m1, m2, m3].join(',');
+  });
+  return head + '\n' + body.join('\n');
+}
+function download(name, text) {
+  const blob = new Blob([text], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = name;
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 0);
+}
+
+/* ===================== events ===================== */
+function nowStr() {
+  return new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+}
+function resetDemo() {
+  confirmed = {}; decisions = []; selectedId = null; filterMode = 'all';
+  Object.keys(whatIf).forEach(k => delete whatIf[k]);
+  loadCatalogue(demoRows());
+  $$('.att').forEach(b => { b.style.outline = 'none'; });
+  renderAll();
+}
+function setFilter(f) {
+  filterMode = (filterMode === f && f !== 'all') ? 'all' : f;
+  $$('.att').forEach(b => {
+    b.style.outline = (b.dataset.filter === filterMode && filterMode !== 'all') ? '2px solid #16643f' : 'none';
+    b.style.outlineOffset = '1px';
+  });
+  renderAll();
+}
+function applyDecision(act) {
+  const p = rows.find(x => x.id === selectedId);
+  if (!p) return;
+  const a = analyze(p);
+  if (act === 'confirm') { confirmed[p.id] = true; renderAll(); return; }
+  if (act === 'accept') {
+    const from = p.price, to = a.rec;
+    if (Math.abs(to - from) > 0.01) p.price = to;
+    decisions.push({
+      id: p.id, name: p.name, action: 'accept', from, to,
+      mBefore: a.margin, mAfter: (to - p.cost) / to, at: nowStr()
+    });
+  } else {
+    decisions.push({
+      id: p.id, name: p.name, action: 'reject', from: p.price, to: a.rec,
+      mBefore: a.margin, mAfter: a.margin, at: nowStr()
+    });
+  }
+  renderAll();
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+  $('#tbody').addEventListener('click', e => {
+    const tr = e.target.closest('tr[data-id]');
+    if (tr) { selectedId = tr.dataset.id; renderAll(); }
+  });
+  $('#tbody').addEventListener('keydown', e => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    const tr = e.target.closest('tr[data-id]');
+    if (tr) { e.preventDefault(); selectedId = tr.dataset.id; renderAll(); }
+  });
+
+  $('#detail').addEventListener('click', e => {
+    const btn = e.target.closest('[data-act]');
+    if (btn) applyDecision(btn.dataset.act);
+  });
+
+  $$('.att').forEach(b => b.addEventListener('click', () => setFilter(b.dataset.filter)));
+
+  $('#mm').addEventListener('input', e => {
+    minMargin = +e.target.value;
+    $('#mmVal').textContent = minMargin + '%';
+    renderAll();
+  });
+
+  $('#csv').addEventListener('change', e => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    const rd = new FileReader();
+    rd.onload = () => {
+      try {
+        const list = csvToRows(String(rd.result));
+        if (list.length > 400) throw new Error('That is ' + list.length + ' rows — this demo is tuned for up to 400 SKUs.');
+        confirmed = {}; decisions = []; selectedId = null; filterMode = 'all';
+        Object.keys(whatIf).forEach(k => delete whatIf[k]);
+        loadCatalogue(list);
+        renderAll();
+      } catch (err) {
+        alert('Could not read that CSV.\n\n' + err.message + '\n\nUse "Download sample CSV" to see the expected columns.');
+      }
+    };
+    rd.readAsText(f);
+    e.target.value = '';
+  });
+
+  $('#demoBtn').addEventListener('click', resetDemo);
+  $('#sampleBtn').addEventListener('click', () => download('greenleaf-products-sample.csv', sampleCSV()));
+
+  $('#exportBtn').addEventListener('click', () => {
+    const acc = decisions.filter(d => d.action === 'accept');
+    if (!acc.length) return;
+    const head = 'sku,name,old_price,new_price,margin_before_pct,margin_after_pct,decided_at';
+    const body = acc.map(d => [
+      d.id, '"' + d.name.replace(/"/g, '""') + '"',
+      d.from.toFixed(2), d.to.toFixed(2),
+      (d.mBefore * 100).toFixed(1), (d.mAfter * 100).toFixed(1), d.at
+    ].join(','));
+    download('accepted-price-changes.csv', head + '\n' + body.join('\n'));
+  });
+
+  $('#clearBtn').addEventListener('click', () => { decisions = []; renderAll(); });
+
+  /* first render + time to first insight */
+  t0 = performance.now();
+  loadCatalogue(demoRows());
+  renderAll();
+  firstInsightMs = performance.now() - t0;
+  $('#mTime').textContent = firstInsightMs < 1000
+    ? Math.round(firstInsightMs) + ' ms'
+    : (firstInsightMs / 1000).toFixed(1) + ' s';
+});
+
+
+function computeMetrics() {
+  const total = rows.length;
+  const auto = rows.filter(p => !(p.needsReview && !confirmed[p.id]) && p.market && p.market.n >= 2).length;
+  const analysed = rows.map(p => ({ p, a: analyze(p) }));
+  const actionable = analysed.filter(x => ['underpriced','belowfloor','overpriced','ok'].includes(x.a.status));
+  const compliant = actionable.filter(x => x.a.rec >= x.a.floorPrice - 0.01).length;
+  const old = rows.reduce((n, p) => n + (p.market ? p.market.oldCount : 0), 0);
+  const listings = rows.reduce((n, p) => n + (p.listings ? p.listings.length : 0), 0);
+  return {
+    total, auto, analysed,
+    accPct: total ? Math.round((auto / total) * 100) : 0,
+    actionable: actionable.length,
+    compliant,
+    guardPct: actionable.length ? Math.round((compliant / actionable.length) * 100) : 100,
+    old, listings
+  };
+}
+
+
+</script>
+</body>
+</html>
